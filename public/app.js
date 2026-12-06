@@ -1,95 +1,47 @@
-const positionInput = document.getElementById('position');
-const positionError = document.getElementById('positionError');
-const startBtn = document.getElementById('startBtn');
-const setupDiv = document.getElementById('setup');
-const interviewDiv = document.getElementById('interview');
-const feedbackDiv = document.getElementById('feedback');
-const feedbackBackBtn = document.getElementById('feedbackBackBtn');
-const questionText = document.getElementById('questionText');
-const answerInput = document.getElementById('answerInput');
-const submitBtn = document.getElementById('submitBtn');
-const nextBtn = document.getElementById('nextBtn');
-const micBtn = document.getElementById('micBtn');
-const recordingStatus = document.getElementById('recordingStatus');
-const backBtn = document.getElementById('backBtn');
-const skipBtn = document.getElementById('skipBtn');
-const historyBtn = document.getElementById('historyBtn');
-const historyBackBtn = document.getElementById('historyBackBtn');
-const historyView = document.getElementById('historyView');
-const historyList = document.getElementById('historyList');
-const statsText = document.getElementById('statsText');
+const $ = (id) => document.getElementById(id);
 
-let scoreChartInstance = null;
+const positionInput = $('position');
+const positionError = $('positionError');
+const startBtn = $('startBtn');
+const questionText = $('questionText');
+const progressText = $('progressText');
+const answerInput = $('answerInput');
+const submitBtn = $('submitBtn');
+const skipBtn = $('skipBtn');
+const nextBtn = $('nextBtn');
+const finishBtn = $('finishBtn');
+const historyList = $('historyList');
+const statsText = $('statsText');
+
+const views = ['setup', 'historyView', 'interview', 'feedback', 'summaryView'].map($);
 
 const MAX_POSITION_WORDS = 10;
+const QUESTIONS_PER_ROUND = 5;
+
+let scoreChartInstance = null;
 let currentPosition = null;
 let currentQuestion = null;
-let recognition = null;
-let isRecording = false;
-let finalTranscript = '';
+let roundAttemptIds = [];
+let questionRequestId = 0;
 
-function stopRecording() {
-  isRecording = false;
-  if (recognition) recognition.stop();
-  micBtn.textContent = '🎤 Nahrávať';
-  recordingStatus.classList.add('hidden');
+function showView(view) {
+  views.forEach(v => v.classList.toggle('hidden', v !== view));
 }
 
-function setupSpeechRecognition() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    micBtn.disabled = true;
-    micBtn.textContent = '🎤 Nepodporované v tomto prehliadači';
-    return;
+async function postJson(url, body) {
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    throw new Error('Server neodpovedá. Beží ešte?');
   }
-
-  recognition = new SpeechRecognition();
-  recognition.lang = 'sk-SK';
-  recognition.continuous = true;
-  recognition.interimResults = true;
-
-  recognition.addEventListener('result', (event) => {
-    let interimTranscript = '';
-
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const transcript = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        finalTranscript += transcript + ' ';
-      } else {
-        interimTranscript += transcript;
-      }
-    }
-
-    answerInput.value = (finalTranscript + interimTranscript).trim();
-  });
-
-  recognition.addEventListener('error', (event) => {
-    console.error('Chyba rozpoznávania reči:', event.error);
-    stopRecording();
-  });
-
-  recognition.addEventListener('end', () => {
-    if (isRecording) {
-      stopRecording();
-    }
-  });
-
-  function startRecording() {
-    finalTranscript = answerInput.value ? answerInput.value + ' ' : '';
-    isRecording = true;
-    recognition.start();
-    micBtn.textContent = '⏹ Zastaviť nahrávanie';
-    recordingStatus.classList.remove('hidden');
-  }
-
-  micBtn.addEventListener('click', () => {
-    if (isRecording) {
-      stopRecording();
-    } else {
-      startRecording();
-    }
-  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Neznáma chyba servera');
+  return data;
 }
 
 function isValidPosition(text) {
@@ -98,23 +50,149 @@ function isValidPosition(text) {
   return trimmed.split(/\s+/).length <= MAX_POSITION_WORDS;
 }
 
-async function loadQuestion() {
-  const res = await fetch('/api/question', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ position: currentPosition })
-  });
+function questionNumber() {
+  return roundAttemptIds.length + 1;
+}
 
-  if (!res.ok) {
-    alert('Nepodarilo sa načítať otázku');
+// ---------- Kolo ----------
+
+function startRound(position) {
+  currentPosition = position;
+  roundAttemptIds = [];
+  showView($('interview'));
+  loadQuestion();
+}
+
+function leaveRound() {
+  if (roundAttemptIds.length > 0 &&
+      !confirm('Naozaj chceš ukončiť kolo bez celkového vyhodnotenia? Odpovede ostanú v histórii.')) {
+    return;
+  }
+  currentPosition = null;
+  currentQuestion = null;
+  roundAttemptIds = [];
+  questionRequestId++;
+  positionInput.value = '';
+  showView($('setup'));
+}
+
+function setQuestionLoading(loading) {
+  submitBtn.disabled = loading;
+  skipBtn.disabled = loading;
+  if (loading) {
+    questionText.textContent = 'Generujem otázku…';
+    currentQuestion = null;
+  }
+}
+
+async function loadQuestion() {
+  const requestId = ++questionRequestId;
+  progressText.textContent = `Otázka ${questionNumber()} z ${QUESTIONS_PER_ROUND}`;
+  setQuestionLoading(true);
+  answerInput.value = '';
+
+  try {
+    const data = await postJson('/api/question', { position: currentPosition });
+    // Ignoruj odpoveď, ak medzitým prišla novšia požiadavka alebo sa používateľ vrátil späť
+    if (requestId !== questionRequestId || !currentPosition) return;
+    currentQuestion = data.question;
+    questionText.textContent = currentQuestion;
+    setQuestionLoading(false);
+    answerInput.focus();
+  } catch (err) {
+    if (requestId !== questionRequestId) return;
+    questionText.textContent = `⚠️ ${err.message}`;
+    skipBtn.disabled = false;
+  }
+}
+
+async function submitAnswer() {
+  const answer = answerInput.value.trim();
+
+  if (!currentQuestion) return;
+  if (!answer) {
+    alert('Najprv napíš odpoveď.');
     return;
   }
 
-  const data = await res.json();
-  currentQuestion = data.question;
-  questionText.textContent = currentQuestion;
-  answerInput.value = '';
+  const originalText = submitBtn.textContent;
+  submitBtn.disabled = true;
+  skipBtn.disabled = true;
+  submitBtn.textContent = 'Vyhodnocujem…';
+
+  try {
+    const data = await postJson('/api/answer', {
+      question: currentQuestion,
+      answer,
+      position: currentPosition
+    });
+
+    roundAttemptIds.push(data.id);
+    showFeedback(data);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    submitBtn.disabled = false;
+    skipBtn.disabled = false;
+    submitBtn.textContent = originalText;
+  }
 }
+
+function showFeedback(data) {
+  const answered = roundAttemptIds.length;
+  const roundDone = answered >= QUESTIONS_PER_ROUND;
+
+  $('feedbackProgress').textContent = `Otázka ${answered} z ${QUESTIONS_PER_ROUND}`;
+  $('scoreValue').textContent = data.score;
+  $('strengthsText').textContent = data.strengths;
+  $('improvementsText').textContent = data.improvements;
+
+  nextBtn.textContent = roundDone ? 'Celkové vyhodnotenie' : `Ďalšia otázka (${answered + 1}/${QUESTIONS_PER_ROUND})`;
+  finishBtn.classList.toggle('hidden', roundDone);
+
+  showView($('feedback'));
+}
+
+// ---------- Celkové vyhodnotenie ----------
+
+async function loadSummary() {
+  showView($('summaryView'));
+  $('summaryLoading').classList.remove('hidden');
+  $('summaryContent').classList.add('hidden');
+  $('summaryError').classList.add('hidden');
+  $('summaryRetryBtn').classList.add('hidden');
+  $('newRoundBtn').disabled = true;
+
+  try {
+    const data = await postJson('/api/summary', { ids: roundAttemptIds });
+
+    $('summaryScore').textContent = data.averageScore.toFixed(1);
+    $('summaryText').textContent = data.summary;
+    $('summaryStrengths').textContent = data.strengths;
+    $('summaryImprovements').textContent = data.improvements;
+
+    const list = $('summaryQuestions');
+    list.innerHTML = '';
+    data.questions.forEach(q => {
+      const li = document.createElement('li');
+      const score = document.createElement('strong');
+      score.textContent = `${q.score}/10 `;
+      li.append(score, q.question);
+      list.appendChild(li);
+    });
+
+    $('summaryContent').classList.remove('hidden');
+  } catch (err) {
+    $('summaryError').textContent = `⚠️ ${err.message}`;
+    $('summaryError').classList.remove('hidden');
+    $('summaryRetryBtn').classList.remove('hidden');
+  } finally {
+    $('summaryLoading').classList.add('hidden');
+    $('newRoundBtn').disabled = false;
+  }
+}
+
+// ---------- Udalosti ----------
 
 startBtn.addEventListener('click', () => {
   const position = positionInput.value;
@@ -126,90 +204,61 @@ startBtn.addEventListener('click', () => {
   }
 
   positionError.classList.add('hidden');
-  currentPosition = position.trim();
-  setupDiv.classList.add('hidden');
-  interviewDiv.classList.remove('hidden');
-  loadQuestion();
+  startRound(position.trim());
 });
 
-backBtn.addEventListener('click', () => {
-  interviewDiv.classList.add('hidden');
-  setupDiv.classList.remove('hidden');
-  positionInput.value = '';
-  currentPosition = null;
-  currentQuestion = null;
-
-  // Ak práve prebieha nahrávanie, zastav ho
-  if (isRecording) {
-    stopRecording();
-  }
+positionInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') startBtn.click();
 });
 
-skipBtn.addEventListener('click', () => {
-  // Ak práve prebieha nahrávanie, zastav ho pred načítaním novej otázky
-  if (isRecording) {
-    stopRecording();
-  }
-  loadQuestion();
-});
-
-submitBtn.addEventListener('click', async () => {
-  const answer = answerInput.value;
-
-  const res = await fetch('/api/answer', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      question: currentQuestion,
-      answer,
-      position: currentPosition
-    })
-  });
-
-  if (!res.ok) {
-    alert('Chyba pri odosielaní odpovede');
-    return;
-  }
-
-  const data = await res.json();
-  document.getElementById('scoreValue').textContent = data.score;
-  document.getElementById('strengthsText').textContent = data.strengths;
-  document.getElementById('improvementsText').textContent = data.improvements;
-
-  interviewDiv.classList.add('hidden');
-  feedbackDiv.classList.remove('hidden');
-});
+$('backBtn').addEventListener('click', leaveRound);
+skipBtn.addEventListener('click', loadQuestion);
+submitBtn.addEventListener('click', submitAnswer);
 
 nextBtn.addEventListener('click', () => {
-  feedbackDiv.classList.add('hidden');
-  interviewDiv.classList.remove('hidden');
-  loadQuestion();
+  if (roundAttemptIds.length >= QUESTIONS_PER_ROUND) {
+    loadSummary();
+  } else {
+    showView($('interview'));
+    loadQuestion();
+  }
 });
 
-feedbackBackBtn.addEventListener('click', () => {
-  feedbackDiv.classList.add('hidden');
-  setupDiv.classList.remove('hidden');
-  positionInput.value = '';
-  currentPosition = null;
-  currentQuestion = null;
+finishBtn.addEventListener('click', loadSummary);
+$('summaryRetryBtn').addEventListener('click', loadSummary);
+$('newRoundBtn').addEventListener('click', () => startRound(currentPosition));
+$('summaryBackBtn').addEventListener('click', () => {
+  roundAttemptIds = [];
+  leaveRound();
 });
+
+$('historyBtn').addEventListener('click', () => {
+  showView($('historyView'));
+  loadHistory();
+});
+
+$('historyBackBtn').addEventListener('click', () => showView($('setup')));
+
+// ---------- História ----------
 
 async function loadHistory() {
-  const res = await fetch('/api/history', { credentials: 'same-origin' });
-
-  if (!res.ok) {
+  let data;
+  try {
+    const res = await fetch('/api/history');
+    data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+  } catch {
     alert('Nepodarilo sa načítať históriu');
     return;
   }
 
-  const data = await res.json();
   renderStats(data.stats);
   renderChart(data.history);
   renderHistoryList(data.history);
 }
 
 function renderStats(stats) {
-  const avg = stats.avgScore ? stats.avgScore.toFixed(1) : '—';
+  const avg = stats.avgScore != null ? stats.avgScore.toFixed(1) : '—';
   statsText.textContent = `Celkový počet pokusov: ${stats.totalAttempts} | Priemerné skóre: ${avg}/10`;
 }
 
@@ -257,7 +306,8 @@ function renderHistoryList(history) {
     const entry = document.createElement('div');
     entry.className = 'historyEntry';
 
-    const date = new Date(item.created_at).toLocaleString('sk-SK');
+    // SQLite ukladá čas v UTC bez označenia zóny – doplníme 'Z', aby sa zobrazil lokálny čas
+    const date = new Date(item.created_at.replace(' ', 'T') + 'Z').toLocaleString('sk-SK');
 
     entry.innerHTML = `
       <div class="historyHeader">
@@ -278,16 +328,3 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-historyBtn.addEventListener('click', () => {
-  setupDiv.classList.add('hidden');
-  historyView.classList.remove('hidden');
-  loadHistory();
-});
-
-historyBackBtn.addEventListener('click', () => {
-  historyView.classList.add('hidden');
-  setupDiv.classList.remove('hidden');
-});
-
-// main
-setupSpeechRecognition()

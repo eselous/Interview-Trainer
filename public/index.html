@@ -2,6 +2,7 @@
 <html lang="sk">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Interview Trainer</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
@@ -14,7 +15,8 @@
       <label for="position">Zadaj svoju pracovnú pozíciu:</label>
       <input type="text" id="position" placeholder="napr. junior marketingový špecialista" maxlength="120">
       <p id="positionError" class="error hidden"></p>
-      <button id="startBtn">Začať</button>
+      <p class="hint">Jedno kolo má 5 otázok, na konci dostaneš celkové vyhodnotenie.</p>
+      <button id="startBtn">Začať kolo</button>
       <button id="historyBtn" type="button" class="secondaryBtn">📊 Zobraziť históriu</button>
     </div>
 
@@ -35,23 +37,40 @@
         <button id="skipBtn" type="button" class="secondaryBtn">Preskočiť otázku</button>
       </div>
 
+      <p id="progressText" class="progress"></p>
       <h2 id="questionText"></h2>
-      <textarea id="answerInput" rows="6" placeholder="Napíš svoju odpoveď alebo použi mikrofón..."></textarea>
-      <div class="controls">
-        <button id="micBtn" type="button">🎤 Nahrávať</button>
-        <span id="recordingStatus" class="hidden">🔴 Nahráva sa...</span>
-      </div>
+      <textarea id="answerInput" rows="6" maxlength="5000" placeholder="Napíš svoju odpoveď..."></textarea>
       <button id="submitBtn">Odoslať odpoveď</button>
     </div>
 
     <div id="feedback" class="hidden">
-      <h3>Vyhodnotenie</h3>
+      <p id="feedbackProgress" class="progress"></p>
+      <h3>Vyhodnotenie odpovede</h3>
       <p><strong>Skóre:</strong> <span id="scoreValue"></span>/10</p>
       <p><strong>Silné stránky:</strong> <span id="strengthsText"></span></p>
       <p><strong>Na zlepšenie:</strong> <span id="improvementsText"></span></p>
       <div class="topControls">
-        <button id="feedbackBackBtn" type="button" class="secondaryBtn">← Späť na výber</button>
+        <button id="finishBtn" type="button" class="secondaryBtn">Ukončiť kolo a vyhodnotiť</button>
         <button id="nextBtn">Ďalšia otázka</button>
+      </div>
+    </div>
+
+    <div id="summaryView" class="hidden">
+      <h3>Celkové vyhodnotenie kola</h3>
+      <p id="summaryLoading">Pripravujem celkové vyhodnotenie…</p>
+      <div id="summaryContent" class="hidden">
+        <p class="bigScore"><span id="summaryScore"></span>/10</p>
+        <p id="summaryText"></p>
+        <p><strong>Čo ti ide:</strong> <span id="summaryStrengths"></span></p>
+        <p><strong>Na čo sa zamerať:</strong> <span id="summaryImprovements"></span></p>
+        <h4>Otázky v tomto kole</h4>
+        <ol id="summaryQuestions"></ol>
+      </div>
+      <p id="summaryError" class="error hidden"></p>
+      <div class="topControls">
+        <button id="summaryBackBtn" type="button" class="secondaryBtn">← Späť na výber</button>
+        <button id="summaryRetryBtn" type="button" class="hidden">Skúsiť znova</button>
+        <button id="newRoundBtn">Nové kolo</button>
       </div>
     </div>
   </div>
