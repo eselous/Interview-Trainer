@@ -37,10 +37,10 @@ async function postJson(url, body) {
       body: JSON.stringify(body)
     });
   } catch {
-    throw new Error('Server neodpovedá. Beží ešte?');
+    throw new Error('The server is not responding. Is it still running?');
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Neznáma chyba servera');
+  if (!res.ok) throw new Error(data.error || 'Unknown server error');
   return data;
 }
 
@@ -54,7 +54,7 @@ function questionNumber() {
   return roundAttemptIds.length + 1;
 }
 
-// ---------- Kolo ----------
+// ---------- Round ----------
 
 function startRound(position) {
   currentPosition = position;
@@ -65,7 +65,7 @@ function startRound(position) {
 
 function leaveRound() {
   if (roundAttemptIds.length > 0 &&
-      !confirm('Naozaj chceš ukončiť kolo bez celkového vyhodnotenia? Odpovede ostanú v histórii.')) {
+      !confirm('Do you really want to leave the round without an overall evaluation? Your answers will stay in history.')) {
     return;
   }
   currentPosition = null;
@@ -80,20 +80,20 @@ function setQuestionLoading(loading) {
   submitBtn.disabled = loading;
   skipBtn.disabled = loading;
   if (loading) {
-    questionText.textContent = 'Generujem otázku…';
+    questionText.textContent = 'Generating question…';
     currentQuestion = null;
   }
 }
 
 async function loadQuestion() {
   const requestId = ++questionRequestId;
-  progressText.textContent = `Otázka ${questionNumber()} z ${QUESTIONS_PER_ROUND}`;
+  progressText.textContent = `Question ${questionNumber()} of ${QUESTIONS_PER_ROUND}`;
   setQuestionLoading(true);
   answerInput.value = '';
 
   try {
     const data = await postJson('/api/question', { position: currentPosition });
-    // Ignoruj odpoveď, ak medzitým prišla novšia požiadavka alebo sa používateľ vrátil späť
+    // Ignore the response if a newer request was made or the user left the round in the meantime
     if (requestId !== questionRequestId || !currentPosition) return;
     currentQuestion = data.question;
     questionText.textContent = currentQuestion;
@@ -111,14 +111,14 @@ async function submitAnswer() {
 
   if (!currentQuestion) return;
   if (!answer) {
-    alert('Najprv napíš odpoveď.');
+    alert('Please type an answer first.');
     return;
   }
 
   const originalText = submitBtn.textContent;
   submitBtn.disabled = true;
   skipBtn.disabled = true;
-  submitBtn.textContent = 'Vyhodnocujem…';
+  submitBtn.textContent = 'Evaluating…';
 
   try {
     const data = await postJson('/api/answer', {
@@ -142,18 +142,18 @@ function showFeedback(data) {
   const answered = roundAttemptIds.length;
   const roundDone = answered >= QUESTIONS_PER_ROUND;
 
-  $('feedbackProgress').textContent = `Otázka ${answered} z ${QUESTIONS_PER_ROUND}`;
+  $('feedbackProgress').textContent = `Question ${answered} of ${QUESTIONS_PER_ROUND}`;
   $('scoreValue').textContent = data.score;
   $('strengthsText').textContent = data.strengths;
   $('improvementsText').textContent = data.improvements;
 
-  nextBtn.textContent = roundDone ? 'Celkové vyhodnotenie' : `Ďalšia otázka (${answered + 1}/${QUESTIONS_PER_ROUND})`;
+  nextBtn.textContent = roundDone ? 'Overall evaluation' : `Next question (${answered + 1}/${QUESTIONS_PER_ROUND})`;
   finishBtn.classList.toggle('hidden', roundDone);
 
   showView($('feedback'));
 }
 
-// ---------- Celkové vyhodnotenie ----------
+// ---------- Overall evaluation ----------
 
 async function loadSummary() {
   showView($('summaryView'));
@@ -192,13 +192,13 @@ async function loadSummary() {
   }
 }
 
-// ---------- Udalosti ----------
+// ---------- Events ----------
 
 startBtn.addEventListener('click', () => {
   const position = positionInput.value;
 
   if (!isValidPosition(position)) {
-    positionError.textContent = `Zadaj pozíciu (max ${MAX_POSITION_WORDS} slov)`;
+    positionError.textContent = `Enter a position (max ${MAX_POSITION_WORDS} words)`;
     positionError.classList.remove('hidden');
     return;
   }
@@ -239,7 +239,7 @@ $('historyBtn').addEventListener('click', () => {
 
 $('historyBackBtn').addEventListener('click', () => showView($('setup')));
 
-// ---------- História ----------
+// ---------- History ----------
 
 async function loadHistory() {
   let data;
@@ -248,7 +248,7 @@ async function loadHistory() {
     data = await res.json();
     if (!res.ok) throw new Error(data.error);
   } catch {
-    alert('Nepodarilo sa načítať históriu');
+    alert('Failed to load history');
     return;
   }
 
@@ -259,7 +259,7 @@ async function loadHistory() {
 
 function renderStats(stats) {
   const avg = stats.avgScore != null ? stats.avgScore.toFixed(1) : '—';
-  statsText.textContent = `Celkový počet pokusov: ${stats.totalAttempts} | Priemerné skóre: ${avg}/10`;
+  statsText.textContent = `Total attempts: ${stats.totalAttempts} | Average score: ${avg}/10`;
 }
 
 function renderChart(history) {
@@ -278,7 +278,7 @@ function renderChart(history) {
     data: {
       labels,
       datasets: [{
-        label: 'Skóre',
+        label: 'Score',
         data: scores,
         borderColor: '#2563eb',
         backgroundColor: 'rgba(37, 99, 235, 0.1)',
@@ -298,7 +298,7 @@ function renderHistoryList(history) {
   historyList.innerHTML = '';
 
   if (history.length === 0) {
-    historyList.textContent = 'Zatiaľ žiadne pokusy.';
+    historyList.textContent = 'No attempts yet.';
     return;
   }
 
@@ -306,8 +306,8 @@ function renderHistoryList(history) {
     const entry = document.createElement('div');
     entry.className = 'historyEntry';
 
-    // SQLite ukladá čas v UTC bez označenia zóny – doplníme 'Z', aby sa zobrazil lokálny čas
-    const date = new Date(item.created_at.replace(' ', 'T') + 'Z').toLocaleString('sk-SK');
+    // SQLite stores UTC time without a timezone marker – append 'Z' so it is shown in local time
+    const date = new Date(item.created_at.replace(' ', 'T') + 'Z').toLocaleString();
 
     entry.innerHTML = `
       <div class="historyHeader">

@@ -5,7 +5,7 @@ function sessionMiddleware(req, res, next) {
 
   if (!sessionId) {
     sessionId = crypto.randomUUID();
-    // Bez 'maxAge' = session cookie, zmizne pri zatvorení prehliadača
+    // No 'maxAge' = session cookie, it disappears when the browser is closed
     res.cookie('sessionId', sessionId, { httpOnly: true, sameSite: 'lax' });
   }
 

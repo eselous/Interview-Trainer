@@ -1,25 +1,43 @@
 # Interview-Trainer
-Program that asks you questions depending which job/position you are applying to and scoring your answers
 
-## Spustenie
+A web app that helps you practice job interviews. Enter the position you are applying for and the AI (Google Gemini) asks you interview questions, scores your answers and gives you feedback.
 
-**Potrebuješ:** [Node.js](https://nodejs.org) 20 alebo novší (verzia LTS) a Gemini API kľúč – zadarmo na https://aistudio.google.com/apikey
+## Features
+
+- Questions tailored to any job position, with no repeats within a session
+- Rounds of 5 questions, each answer scored 1–10 with strengths and suggestions
+- An overall evaluation at the end of every round
+- History of your attempts with a score chart
+
+## Getting started
+
+**Requirements:** [Node.js](https://nodejs.org) 20 or newer (LTS version) and a Gemini API key – free at https://aistudio.google.com/apikey
 
 ```
 npm install
-cp .env.example .env      # na Windows: copy .env.example .env
-# do .env doplň GEMINI_API_KEY
+cp .env.example .env      # on Windows: copy .env.example .env
+# fill in GEMINI_API_KEY in .env
 npm start
 ```
-Potom otvor http://localhost:3000.
 
-### Nastavenia v `.env`
-| Premenná | Popis |
+Then open http://localhost:3000.
+
+For development with automatic restarts, use `npm run dev`.
+
+### Settings in `.env`
+
+| Variable | Description |
 |---|---|
-| `GEMINI_API_KEY` | tvoj kľúč (povinné) |
-| `GEMINI_MODEL` | ľubovoľný Gemini model, ku ktorému má tvoj kľúč prístup (predvolený `gemini-3.5-flash-lite`) |
-| `PORT` | port servera (predvolený `3000`) |
+| `GEMINI_API_KEY` | your API key (required) |
+| `GEMINI_MODEL` | any Gemini model your key has access to (default `gemini-3.5-flash-lite`) |
+| `PORT` | server port (default `3000`) |
 
-Po štarte server overí kľúč aj model a prípadnú chybu vypíše do terminálu (napr. neplatný kľúč, neexistujúci model, prekročený limit).
+On startup the server checks the key and the model and prints any problem to the terminal (e.g. invalid key, unknown model, rate limit exceeded).
 
-Databáza `data.sqlite` sa vytvorí automaticky pri prvom spustení.
+The `data.sqlite` database is created automatically on first run.
+
+## Tech stack
+
+- Backend: Node.js, Express, better-sqlite3
+- AI: Google Gemini (`@google/generative-ai`)
+- Frontend: plain HTML, CSS and JavaScript, Chart.js

@@ -29,7 +29,7 @@ router.post('/question', async (req, res) => {
   const { position, level } = req.body || {};
 
   if (!isValidPosition(position)) {
-    return res.status(400).json({ error: `Zadaj pozíciu (max ${MAX_POSITION_WORDS} slov)` });
+    return res.status(400).json({ error: `Enter a position (max ${MAX_POSITION_WORDS} words)` });
   }
 
   const cleanPosition = position.trim();
@@ -43,7 +43,7 @@ router.post('/question', async (req, res) => {
     });
     res.json({ question });
   } catch (err) {
-    sendAiError(res, err, 'Nepodarilo sa vygenerovať otázku');
+    sendAiError(res, err, 'Failed to generate a question');
   }
 });
 
@@ -51,16 +51,16 @@ router.post('/answer', async (req, res) => {
   const { question, answer, position, level } = req.body || {};
 
   if (!isValidPosition(position)) {
-    return res.status(400).json({ error: `Zadaj pozíciu (max ${MAX_POSITION_WORDS} slov)` });
+    return res.status(400).json({ error: `Enter a position (max ${MAX_POSITION_WORDS} words)` });
   }
   if (!isNonEmptyString(question, MAX_QUESTION_LENGTH)) {
-    return res.status(400).json({ error: 'Chýba otázka' });
+    return res.status(400).json({ error: 'Question is missing' });
   }
   if (typeof answer !== 'string' || answer.trim().length === 0) {
-    return res.status(400).json({ error: 'Odpoveď nesmie byť prázdna' });
+    return res.status(400).json({ error: 'The answer must not be empty' });
   }
   if (answer.length > MAX_ANSWER_LENGTH) {
-    return res.status(400).json({ error: `Odpoveď je príliš dlhá (max ${MAX_ANSWER_LENGTH} znakov)` });
+    return res.status(400).json({ error: `The answer is too long (max ${MAX_ANSWER_LENGTH} characters)` });
   }
 
   const cleanPosition = position.trim();
@@ -81,7 +81,7 @@ router.post('/answer', async (req, res) => {
 
     res.json({ ...feedback, id: Number(saved.lastInsertRowid) });
   } catch (err) {
-    sendAiError(res, err, 'Nepodarilo sa vyhodnotiť odpoveď');
+    sendAiError(res, err, 'Failed to evaluate the answer');
   }
 });
 
@@ -92,13 +92,13 @@ router.post('/summary', async (req, res) => {
     ? [...new Set(ids)].filter(id => Number.isInteger(id) && id > 0)
     : [];
   if (validIds.length === 0 || validIds.length > QUESTIONS_PER_ROUND) {
-    return res.status(400).json({ error: `Kolo musí mať 1 až ${QUESTIONS_PER_ROUND} zodpovedaných otázok` });
+    return res.status(400).json({ error: `A round must have 1 to ${QUESTIONS_PER_ROUND} answered questions` });
   }
 
-  // Načítame len pokusy patriace tejto session – klient nemôže podstrčiť cudzie odpovede ani skóre
+  // Only load attempts belonging to this session, so the client cannot inject other answers or scores
   const attempts = getAttemptsByIds(req.sessionId, validIds);
   if (attempts.length === 0) {
-    return res.status(404).json({ error: 'Odpovede z tohto kola sa nenašli' });
+    return res.status(404).json({ error: 'The answers from this round were not found' });
   }
 
   try {
@@ -108,7 +108,7 @@ router.post('/summary', async (req, res) => {
       questions: attempts.map(a => ({ question: a.question, score: a.score }))
     });
   } catch (err) {
-    sendAiError(res, err, 'Nepodarilo sa vytvoriť celkové vyhodnotenie');
+    sendAiError(res, err, 'Failed to create the overall evaluation');
   }
 });
 
@@ -119,7 +119,7 @@ router.get('/history', (req, res) => {
     res.json({ history, stats });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Nepodarilo sa načítať históriu' });
+    res.status(500).json({ error: 'Failed to load history' });
   }
 });
 

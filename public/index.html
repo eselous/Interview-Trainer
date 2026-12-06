@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,65 +12,65 @@
     <h1>Interview Trainer</h1>
 
     <div id="setup">
-      <label for="position">Zadaj svoju pracovnú pozíciu:</label>
-      <input type="text" id="position" placeholder="napr. junior marketingový špecialista" maxlength="120">
+      <label for="position">Enter the job position you are applying for:</label>
+      <input type="text" id="position" placeholder="e.g. junior marketing specialist" maxlength="120">
       <p id="positionError" class="error hidden"></p>
-      <p class="hint">Jedno kolo má 5 otázok, na konci dostaneš celkové vyhodnotenie.</p>
-      <button id="startBtn">Začať kolo</button>
-      <button id="historyBtn" type="button" class="secondaryBtn">📊 Zobraziť históriu</button>
+      <p class="hint">Each round has 5 questions, followed by an overall evaluation.</p>
+      <button id="startBtn">Start round</button>
+      <button id="historyBtn" type="button" class="secondaryBtn">📊 View history</button>
     </div>
 
     <div id="historyView" class="hidden">
       <div class="topControls">
-        <button id="historyBackBtn" type="button" class="secondaryBtn">← Späť</button>
+        <button id="historyBackBtn" type="button" class="secondaryBtn">← Back</button>
       </div>
-      <h3>Tvoj progres</h3>
+      <h3>Your progress</h3>
       <p id="statsText"></p>
       <canvas id="scoreChart" height="100"></canvas>
-      <h3>Posledné pokusy</h3>
+      <h3>Recent attempts</h3>
       <div id="historyList"></div>
     </div>
 
     <div id="interview" class="hidden">
       <div class="topControls">
-        <button id="backBtn" type="button" class="secondaryBtn">← Späť na výber</button>
-        <button id="skipBtn" type="button" class="secondaryBtn">Preskočiť otázku</button>
+        <button id="backBtn" type="button" class="secondaryBtn">← Back to start</button>
+        <button id="skipBtn" type="button" class="secondaryBtn">Skip question</button>
       </div>
 
       <p id="progressText" class="progress"></p>
       <h2 id="questionText"></h2>
-      <textarea id="answerInput" rows="6" maxlength="5000" placeholder="Napíš svoju odpoveď..."></textarea>
-      <button id="submitBtn">Odoslať odpoveď</button>
+      <textarea id="answerInput" rows="6" maxlength="5000" placeholder="Type your answer..."></textarea>
+      <button id="submitBtn">Submit answer</button>
     </div>
 
     <div id="feedback" class="hidden">
       <p id="feedbackProgress" class="progress"></p>
-      <h3>Vyhodnotenie odpovede</h3>
-      <p><strong>Skóre:</strong> <span id="scoreValue"></span>/10</p>
-      <p><strong>Silné stránky:</strong> <span id="strengthsText"></span></p>
-      <p><strong>Na zlepšenie:</strong> <span id="improvementsText"></span></p>
+      <h3>Answer feedback</h3>
+      <p><strong>Score:</strong> <span id="scoreValue"></span>/10</p>
+      <p><strong>Strengths:</strong> <span id="strengthsText"></span></p>
+      <p><strong>To improve:</strong> <span id="improvementsText"></span></p>
       <div class="topControls">
-        <button id="finishBtn" type="button" class="secondaryBtn">Ukončiť kolo a vyhodnotiť</button>
-        <button id="nextBtn">Ďalšia otázka</button>
+        <button id="finishBtn" type="button" class="secondaryBtn">Finish round and evaluate</button>
+        <button id="nextBtn">Next question</button>
       </div>
     </div>
 
     <div id="summaryView" class="hidden">
-      <h3>Celkové vyhodnotenie kola</h3>
-      <p id="summaryLoading">Pripravujem celkové vyhodnotenie…</p>
+      <h3>Round evaluation</h3>
+      <p id="summaryLoading">Preparing the overall evaluation…</p>
       <div id="summaryContent" class="hidden">
         <p class="bigScore"><span id="summaryScore"></span>/10</p>
         <p id="summaryText"></p>
-        <p><strong>Čo ti ide:</strong> <span id="summaryStrengths"></span></p>
-        <p><strong>Na čo sa zamerať:</strong> <span id="summaryImprovements"></span></p>
-        <h4>Otázky v tomto kole</h4>
+        <p><strong>What you do well:</strong> <span id="summaryStrengths"></span></p>
+        <p><strong>What to focus on:</strong> <span id="summaryImprovements"></span></p>
+        <h4>Questions in this round</h4>
         <ol id="summaryQuestions"></ol>
       </div>
       <p id="summaryError" class="error hidden"></p>
       <div class="topControls">
-        <button id="summaryBackBtn" type="button" class="secondaryBtn">← Späť na výber</button>
-        <button id="summaryRetryBtn" type="button" class="hidden">Skúsiť znova</button>
-        <button id="newRoundBtn">Nové kolo</button>
+        <button id="summaryBackBtn" type="button" class="secondaryBtn">← Back to start</button>
+        <button id="summaryRetryBtn" type="button" class="hidden">Try again</button>
+        <button id="newRoundBtn">New round</button>
       </div>
     </div>
   </div>
